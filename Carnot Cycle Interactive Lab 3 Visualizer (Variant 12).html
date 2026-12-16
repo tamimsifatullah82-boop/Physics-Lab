@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratory Work No. 3: Carnot Cycle Simulator (Variant 12) — ITMO University</title>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --navy-dark: #112440;
+      --teal: #236477;
+      --teal-light: #e6f4f7;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --border: #dce4ee;
+      --stage1: #dc2626;
+      --stage2: #16a34a;
+      --stage3: #2563eb;
+      --stage4: #9333ea;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 65%, var(--teal) 100%);
+      color: #ffffff;
+      padding: 20px 24px;
+      border-bottom: 3px solid #38bdf8;
+      box-shadow: 0 4px 16px rgba(17, 36, 64, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 4px;
+    }
+
+    .header-title {
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .header-meta {
+      font-size: 0.875rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    /* Language Toggle */
+    .lang-toggle {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--font-sans);
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .nav-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      scrollbar-width: none;
+    }
+    .nav-inner::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s ease;
+      font-family: var(--font-sans);
+    }
+
+    .tab-btn:hover {
+      color: var(--navy);
+      background: #f8fafc;
+    }
+
+    .tab-btn.active {
+      color: var(--navy);
+      border-bottom-color: var(--teal);
+      background: var(--teal-light);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .grid-sim {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 1080px) {
+      .grid-sim {
+        grid-template-columns: 440px 1fr;
+      }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .mt-4 { margin-top: 16px; }
+    .mt-5 { margin-top: 20px; }
+    .mb-3 { margin-bottom: 12px; }
+
+    /* Canvas Wrappers */
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      background: #0f172a;
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+
+    .canvas-box-light {
+      position: relative;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Telemetry Badges */
+    .telemetry-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .telemetry-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .telemetry-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .telemetry-unit {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--navy-dark); }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--navy);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: #f1f5f9; border-color: #cbd5e1; }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stage-btn {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+
+    .stage-btn:hover { background: #f8fafc; }
+    .stage-btn.active {
+      border-color: var(--navy);
+      background: var(--teal-light);
+      color: var(--navy);
+      box-shadow: 0 0 0 1px var(--navy);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    /* Stage Explanation Box */
+    .explain-box {
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--stage1);
+      background: #f8fafc;
+      margin-top: 14px;
+    }
+
+    .explain-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .explain-text {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .formula-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    /* Sandbox Bar */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (min-width: 960px) {
+      .sandbox-grid {
+        grid-template-columns: 1.2fr 1fr 1fr auto;
+      }
+    }
+
+    .gas-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .gas-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+    }
+
+    .gas-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    @media (min-width: 768px) {
+      .kpi-strip {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .kpi-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .kpi-item.highlight {
+      background: var(--teal-light);
+      border-color: #99d5e2;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #ffffff;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    tbody tr.total-row td {
+      background: var(--teal-light);
+      font-weight: 700;
+      color: var(--navy);
+      border-top: 2px solid var(--teal);
+    }
+
+    /* Formula Cards */
+    .formula-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+    }
+
+    .formula-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .formula-eq {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    /* Verification Badge */
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid #86efac;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* Code Block */
+    .code-container {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      border: 1px solid #1e293b;
+    }
+
+    .kw { color: #c084fc; font-weight: 600; }
+    .fn { color: #38bdf8; }
+    .str { color: #4ade80; }
+    .num { color: #fbbf24; }
+    .cmt { color: #64748b; font-style: italic; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Checkbox */
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+      cursor: pointer;
+      background: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Academic Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="header-kicker" data-i18n="headerKicker">ITMO University • Faculty of Software Engineering and Computer Systems</div>
+        <h1 class="header-title" data-i18n="headerTitle">Laboratory Work No. 3: Numerical Simulation of the Carnot Cycle (Variant 12)</h1>
+        <p class="header-meta" data-i18n="headerMeta">Md Tamim Sifatullah | CSE, ITMO University (Group P3131) | Course: Основы физических процессов</p>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language Switcher">
+        <button id="btnLangEn" class="lang-btn active" type="button">EN</button>
+        <button id="btnLangBn" class="lang-btn" type="button">বাংলা</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5 Navigation Tabs -->
+  <nav class="nav-bar" aria-label="Lab Sections">
+    <div class="nav-inner">
+      <button class="tab-btn active" data-tab="tab-sim" data-i18n="tab1">1. Simulator &amp; Live Diagrams</button>
+      <button class="tab-btn" data-tab="tab-theory" data-i18n="tab2">2. Theory &amp; Physical Model</button>
+      <button class="tab-btn" data-tab="tab-results" data-i18n="tab3">3. Analytical Results &amp; Tables</button>
+      <button class="tab-btn" data-tab="tab-research" data-i18n="tab4">4. Research: η(k₂) Analysis</button>
+      <button class="tab-btn" data-tab="tab-code" data-i18n="tab5">5. Conclusions &amp; Python Code</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: SIMULATOR & LIVE DIAGRAMS ==================== -->
+    <section id="tab-sim" class="tab-panel active">
+      <div class="grid-sim">
+
+        <!-- Left Column: Carnot Engine Animation -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="engineTitle">Live Carnot Heat Engine</h2>
+              <p class="card-subtitle" data-i18n="engineSub">Frictionless piston, ideal gas molecules &amp; dynamic thermal base</p>
+            </div>
+            <span id="stageBadge" class="formula-pill mono" style="margin-top:0;">1 → 2</span>
+          </div>
+
+          <div class="canvas-box" style="height: 360px;">
+            <canvas id="engineCanvas"></canvas>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="controls-row">
+            <button id="playPauseBtn" class="btn btn-primary" type="button">
+              <span id="playPauseIcon">⏸</span>
+              <span id="playPauseText" data-i18n="pause">Pause</span>
+            </button>
+            <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:210px;">
+              <span class="card-subtitle" data-i18n="speedLabel">Speed:</span>
+              <input id="speedSlider" type="range" min="0.2" max="3.0" step="0.1" value="1.0" style="width:100%;" />
+              <span id="speedVal" class="mono" style="font-size:0.8rem; font-weight:700; color:var(--navy); width:34px; text-align:right;">1.0x</span>
+            </div>
+          </div>
+
+          <!-- 4 Stage Jump Buttons -->
+          <div class="stage-grid">
+            <button class="stage-btn active" data-stage="0" type="button">
+              <span class="dot" style="background:var(--stage1);"></span>
+              <span data-i18n="stBtn0">1→2 Isothermal Exp.</span>
+            </button>
+            <button class="stage-btn" data-stage="1" type="button">
+              <span class="dot" style="background:var(--stage2);"></span>
+              <span data-i18n="stBtn1">2→3 Adiabatic Exp.</span>
+            </button>
+            <button class="stage-btn" data-stage="2" type="button">
+              <span class="dot" style="background:var(--stage3);"></span>
+              <span data-i18n="stBtn2">3→4 Isothermal Comp.</span>
+            </button>
+            <button class="stage-btn" data-stage="3" type="button">
+              <span class="dot" style="background:var(--stage4);"></span>
+              <span data-i18n="stBtn3">4→1 Adiabatic Comp.</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Readouts + P(V) & T(S) Diagrams + Stage Explanation -->
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <!-- Live Digital Readouts -->
+          <div class="grid-4">
+            <div class="telemetry-card">
+              <div class="telemetry-label" data-i18n="lblP">Pressure P</div>
+              <div class="telemetry-value mono"><span id="liveP">175.00</span> <span class="telemetry-unit">kPa</span></div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-label" data-i18n="lblV">Volume V</div>
+              <div class="telemetry-value mono"><span id="liveV">0.01800</span> <span class="telemetry-unit">m³</span></div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-label" data-i18n="lblT">Temperature T</div>
+              <div class="telemetry-value mono"><span id="liveT">473.60</span> <span class="telemetry-unit">K</span></div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-label" data-i18n="lblS">Entropy S</div>
+              <div class="telemetry-value mono"><span id="liveS">0.00</span> <span class="telemetry-unit">J/K</span></div>
+            </div>
+          </div>
+
+          <!-- Synchronized P(V) and T(S) Diagrams -->
+          <div class="grid-2">
+            <div class="card" style="padding:14px;">
+              <div class="card-header" style="margin-bottom:8px;">
+                <h3 class="card-title" style="font-size:0.95rem;" data-i18n="pvTitle">P(V) Diagram</h3>
+                <span class="card-subtitle mono">Area = A_cycle</span>
+              </div>
+              <div class="canvas-box-light" style="height:245px;">
+                <canvas id="pvCanvas"></canvas>
+              </div>
+            </div>
+            <div class="card" style="padding:14px;">
+              <div class="card-header" style="margin-bottom:8px;">
+                <h3 class="card-title" style="font-size:0.95rem;" data-i18n="tsTitle">T(S) Diagram (Rectangle)</h3>
+                <span class="card-subtitle mono">Area = Q_cycle</span>
+              </div>
+              <div class="canvas-box-light" style="height:245px;">
+                <canvas id="tsCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Stage Explanation -->
+          <div id="explainBox" class="explain-box" style="margin-top:0;">
+            <div id="explainTitle" class="explain-title">Stage 1 (1 → 2): Isothermal Expansion</div>
+            <p id="explainText" class="explain-text"></p>
+            <div id="explainFormula" class="formula-pill mono">T = T₁ (const), ΔU = 0, Q = A = νRT₁·ln(k₁)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Interactive Sandbox Bar -->
+      <div class="card mt-5">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="sandboxTitle">Interactive Parameter Sandbox (Live Defense Q&amp;A)</h2>
+            <p class="card-subtitle" data-i18n="sandboxSub">Adjust gas type, k₁, or k₂ to demonstrate thermodynamic laws in real time</p>
+          </div>
+          <button id="resetBtn" class="btn btn-outline" type="button" data-i18n="resetBtn">↺ Reset to Variant 12</button>
+        </div>
+
+        <div class="sandbox-grid">
+          <div>
+            <div class="card-subtitle" style="margin-bottom:6px; font-weight:600;" data-i18n="gasTypeLbl">Gas Type (Degrees of Freedom i):</div>
+            <div class="gas-group">
+              <button class="gas-btn" data-gas="3" type="button">
+                <span data-i18n="gasMono">Monatomic</span><br/><span class="mono" style="font-size:0.7rem;">i=3, γ=5/3</span>
+              </button>
+              <button class="gas-btn" data-gas="5" type="button">
+                <span data-i18n="gasDia">Diatomic</span><br/><span class="mono" style="font-size:0.7rem;">i=5, γ=7/5</span>
+              </button>
+              <button class="gas-btn active" data-gas="6" type="button">
+                <span data-i18n="gasPoly">Polyatomic ★</span><br/><span class="mono" style="font-size:0.7rem;">i=6, γ=4/3</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label for="k1Slider" class="card-subtitle" style="font-weight:600;" data-i18n="k1Lbl">Isothermal Ratio k₁ = V₂/V₁</label>
+              <span id="k1Val" class="mono" style="font-weight:700; color:var(--stage1);">2.6</span>
+            </div>
+            <input id="k1Slider" type="range" min="1.5" max="3.5" step="0.1" value="2.6" style="width:100%;" />
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label for="k2Slider" class="card-subtitle" style="font-weight:600;" data-i18n="k2Lbl">Adiabatic Ratio k₂ = V₃/V₂</label>
+              <span id="k2Val" class="mono" style="font-weight:700; color:var(--stage2);">1.7</span>
+            </div>
+            <input id="k2Slider" type="range" min="1.5" max="4.0" step="0.1" value="1.7" style="width:100%;" />
+          </div>
+
+          <div class="verified-badge mono">
+            γ = <span id="gammaBadge">1.3333</span>
+          </div>
+        </div>
+
+        <!-- Live KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-item">
+            <div class="kpi-label" data-i18n="kpiT1">Heater T₁</div>
+            <div class="kpi-val mono"><span id="kpiT1Val">473.60</span> K</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label" data-i18n="kpiT3">Cooler T₃</div>
+            <div class="kpi-val mono"><span id="kpiT3Val">396.82</span> K</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label" data-i18n="kpiQ12">Heat In Q₁₂</div>
+            <div class="kpi-val mono"><span id="kpiQ12Val">3009.86</span> J</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label" data-i18n="kpiA">Net Work A_cycle</div>
+            <div class="kpi-val mono"><span id="kpiAVal">487.95</span> J</div>
+          </div>
+          <div class="kpi-item highlight">
+            <div class="kpi-label">η₁ = A_cycle / Q₁₂</div>
+            <div class="kpi-val mono"><span id="kpiEta1Val">16.21%</span></div>
+          </div>
+          <div class="kpi-item highlight">
+            <div class="kpi-label">η₂ = 1 − T₃/T₁</div>
+            <div class="kpi-val mono"><span id="kpiEta2Val">16.21%</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: THEORY & PHYSICAL MODEL ==================== -->
+    <section id="tab-theory" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title mb-3" data-i18n="thObjTitle">1. Laboratory Objective</h2>
+          <p class="card-subtitle" style="font-size:0.92rem; color:var(--text);" data-i18n="thObjBody">
+            To study the laws of reversible thermodynamic processes (isothermal and adiabatic) using the ideal Carnot cycle, calculate state parameters of the working substance, construct P(V) and T(S) thermodynamic diagrams, and evaluate the thermal efficiency of an ideal heat engine numerically.
+          </p>
+
+          <h2 class="card-title mt-5 mb-3" data-i18n="thStagesTitle">2. Four Stages of the Carnot Cycle</h2>
+          <ul style="padding-left:18px; font-size:0.9rem; display:flex; flex-direction:column; gap:8px;">
+            <li data-i18n="thStage1"><strong>1 → 2 (Isothermal Expansion, T = T₁):</strong> Gas absorbs heat Q₁₂ from the heater and expands; ΔU = 0, so Q₁₂ = A₁₂.</li>
+            <li data-i18n="thStage2"><strong>2 → 3 (Adiabatic Expansion, Q = 0):</strong> Thermally insulated expansion; gas does work using internal energy (A₂₃ = −ΔU₂₃), cooling from T₁ to T₃ with ΔS = 0.</li>
+            <li data-i18n="thStage3"><strong>3 → 4 (Isothermal Compression, T = T₃):</strong> External work compresses the gas while rejecting heat |Q₃₄| to the cooler; ΔU = 0.</li>
+            <li data-i18n="thStage4"><strong>4 → 1 (Adiabatic Compression, Q = 0):</strong> Insulated compression raises temperature back from T₃ to T₁, closing the cycle (ΔS = 0).</li>
+          </ul>
+
+          <h2 class="card-title mt-5 mb-3" data-i18n="thLaw2Title">3. Second Law of Thermodynamics</h2>
+          <p style="font-size:0.9rem; color:var(--text-muted);" data-i18n="thLaw2Body">
+            It is impossible to convert all heat absorbed from a single reservoir into work in a cyclic process. A portion of the heat (|Q₃₄|) must be rejected to a colder reservoir (T₃ &gt; 0 K) to return the working substance to its initial state; thus, η &lt; 100%.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title mb-3" data-i18n="thDataTitle">Variant 12 Initial Data (SI Units)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colParam">Parameter</th>
+                  <th data-i18n="colSym">Symbol</th>
+                  <th data-i18n="colGiven">Given Value</th>
+                  <th data-i18n="colSI">SI Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td data-i18n="pGas">Gas Type (Degrees of freedom)</td><td class="mono">i</td><td data-i18n="pGasVal">6 (Polyatomic)</td><td class="mono">6</td></tr>
+                <tr><td data-i18n="pGamma">Adiabatic Index</td><td class="mono">γ = (i+2)/i</td><td class="mono">8/6 = 4/3</td><td class="mono">1.3333</td></tr>
+                <tr><td data-i18n="pNu">Amount of Substance</td><td class="mono">ν</td><td class="mono">0.8 mol</td><td class="mono">0.8 mol</td></tr>
+                <tr><td data-i18n="pP1">Initial Pressure (Point 1)</td><td class="mono">P₁</td><td class="mono">175 kPa</td><td class="mono">175,000 Pa</td></tr>
+                <tr><td data-i18n="pV1">Initial Volume (Point 1)</td><td class="mono">V₁</td><td class="mono">0.018 m³</td><td class="mono">0.018 m³</td></tr>
+                <tr><td data-i18n="pK1">Isothermal Expansion Ratio</td><td class="mono">k₁ = V₂/V₁</td><td class="mono">2.6</td><td class="mono">2.6</td></tr>
+                <tr><td data-i18n="pK2">Adiabatic Expansion Ratio</td><td class="mono">k₂ = V₃/V₂</td><td class="mono">1.7</td><td class="mono">1.7</td></tr>
+                <tr><td data-i18n="pR">Universal Gas Constant</td><td class="mono">R</td><td class="mono">8.314 J/(mol·K)</td><td class="mono">8.314 J/(mol·K)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Governing Equations -->
+      <div class="card mt-5">
+        <h2 class="card-title mb-3" data-i18n="thEqTitle">Governing Mathematical Equations</h2>
+        <div class="grid-2">
+          <div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqIdeal">Ideal Gas Law (Mendeleev–Clapeyron)</div>
+              <div class="formula-eq mono">P · V = ν · R · T &nbsp;&nbsp;(νR = 6.6512 J/K)</div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqFirst">First Law of Thermodynamics</div>
+              <div class="formula-eq mono">Q = ΔU + A, &nbsp;&nbsp;ΔU = (i/2) · ν · R · (T_final − T_init)</div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqIso">Isothermal Process (T = const)</div>
+              <div class="formula-eq mono">P(V) = νRT / V, &nbsp;&nbsp;ΔU = 0, &nbsp;&nbsp;Q = A = νRT · ln(V_final / V_init)</div>
+            </div>
+          </div>
+          <div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqAdia">Adiabatic Process (Poisson's Equations, Q = 0)</div>
+              <div class="formula-eq mono">P · V^γ = const, &nbsp;&nbsp;T · V^(γ−1) = const, &nbsp;&nbsp;A = −ΔU</div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqClose">Cycle Closure Condition &amp; Entropy Change</div>
+              <div class="formula-eq mono">V₄ = V₁ · (T₁/T₄)^(1/(γ−1)) = k₂ · V₁ &nbsp;|&nbsp; ΔS = (i/2)νR·ln(T₂/T₁) + νR·ln(V₂/V₁)</div>
+            </div>
+            <div class="formula-card">
+              <div class="formula-name" data-i18n="eqEta">Thermal Efficiency (Carnot Theorem)</div>
+              <div class="formula-eq mono">η₁ = A_cycle / Q₁₂ &nbsp;=&nbsp; η₂ = 1 − T₃/T₁ &nbsp;=&nbsp; 1 − k₂^(1−γ)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ANALYTICAL RESULTS & TABLES ==================== -->
+    <section id="tab-results" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="resT1Title">Summary Table 1: State Parameters at Nodal Points (Points 1–4)</h2>
+            <p class="card-subtitle" data-i18n="resT1Sub">Automatically updates with current Sandbox parameters (Default: Variant 12)</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colPt">Point</th>
+                <th data-i18n="colP">Pressure P (kPa)</th>
+                <th data-i18n="colV">Volume V (m³)</th>
+                <th data-i18n="colT">Temperature T (K)</th>
+                <th data-i18n="colS">Entropy S (J/K)</th>
+              </tr>
+            </thead>
+            <tbody id="nodalTableBody" class="mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-5">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="resT2Title">Summary Table 2: Energy Balance per Process (A, Q, ΔU)</h2>
+            <p class="card-subtitle" data-i18n="resT2Sub">Verification of First Law of Thermodynamics across all four stages</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colProc">Process</th>
+                <th data-i18n="colType">Process Type</th>
+                <th data-i18n="colA">Work A (J)</th>
+                <th data-i18n="colQ">Heat Q (J)</th>
+                <th data-i18n="colDU">Internal Energy ΔU (J)</th>
+              </tr>
+            </thead>
+            <tbody id="energyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Efficiency Verification Card -->
+      <div class="card mt-5">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="verifTitle">Thermal Efficiency Verification (Method 1 vs. Method 2)</h2>
+          <span class="verified-badge" id="verifBadge">✓ Verified: Δ = 0.000%</span>
+        </div>
+        <div class="grid-2">
+          <div class="formula-card" style="margin-bottom:0;">
+            <div class="formula-name" data-i18n="verifM1">Method 1: Work-to-Heat Ratio (η₁ = A_cycle / Q_heater)</div>
+            <div id="verifM1Eq" class="formula-eq mono">η₁ = 487.95 / 3009.86 = 0.1621 (16.21%)</div>
+          </div>
+          <div class="formula-card" style="margin-bottom:0;">
+            <div class="formula-name" data-i18n="verifM2">Method 2: Temperature Ratio (η₂ = 1 − T₃ / T₁)</div>
+            <div id="verifM2Eq" class="formula-eq mono">η₂ = 1 − 396.82 / 473.60 = 0.1621 (16.21%)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RESEARCH — η(k₂) ANALYSIS ==================== -->
+    <section id="tab-research" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="reschTitle">Effect of Adiabatic Expansion Ratio k₂ on Thermal Efficiency η(k₂)</h2>
+            <p class="card-subtitle" data-i18n="reschSub">Evaluating η(k₂) = 1 − k₂^(1−γ) for k₂ ∈ [1.5, 4.0] with step 0.5</p>
+          </div>
+          <label class="check-label">
+            <input id="compareGasesCheck" type="checkbox" checked />
+            <span data-i18n="compareCheck">Overlay Gas Comparison (i = 3, 5, 6)</span>
+          </label>
+        </div>
+
+        <div class="canvas-box-light" style="height:340px;">
+          <canvas id="etaCanvas"></canvas>
+        </div>
+
+        <h3 class="card-title mt-5 mb-3" data-i18n="reschTableTitle">Calculated Efficiency Data Table (Polyatomic Gas, i = 6, γ = 4/3)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>k₂ = V₃ / V₂</th>
+                <th class="mono">1.5</th>
+                <th class="mono">2.0</th>
+                <th class="mono">2.5</th>
+                <th class="mono">3.0</th>
+                <th class="mono">3.5</th>
+                <th class="mono">4.0</th>
+              </tr>
+            </thead>
+            <tbody class="mono">
+              <tr>
+                <td style="font-family:var(--font-sans); font-weight:700;" data-i18n="rowPoly">Polyatomic (i=6, γ=4/3) ★</td>
+                <td>12.64%</td><td>20.63%</td><td>26.32%</td><td>30.66%</td><td>34.14%</td><td>37.00%</td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-sans);" data-i18n="rowDia">Diatomic (i=5, γ=7/5)</td>
+                <td>14.97%</td><td>24.21%</td><td>30.69%</td><td>35.56%</td><td>39.41%</td><td>42.57%</td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-sans);" data-i18n="rowMono">Monatomic (i=3, γ=5/3)</td>
+                <td>23.69%</td><td>37.00%</td><td>45.71%</td><td>51.93%</td><td>56.61%</td><td>60.31%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CONCLUSIONS & PYTHON CODE ==================== -->
+    <section id="tab-code" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title mb-3" data-i18n="concTitle">Key Scientific Conclusions</h2>
+        <ol style="padding-left:20px; display:flex; flex-direction:column; gap:12px; font-size:0.92rem;">
+          <li data-i18n="conc1"><strong>First Law &amp; Energy Conservation:</strong> Over the complete closed cycle, the total change in internal energy is zero (ΔU_cycle = 0 J), and the net work performed by the gas equals the net heat absorbed (A_cycle = Q_cycle = 487.95 J). The adiabatic works A₂₃ (+1532.04 J) and A₄₁ (−1532.04 J) cancel each other out.</li>
+          <li data-i18n="conc2"><strong>Second Law of Thermodynamics:</strong> The thermal efficiency of the ideal Carnot engine (η = 16.21%) is strictly less than 100%. It is physically impossible to convert all heat absorbed from the heater (Q₁₂ = 3009.86 J) into work; a portion (|Q₃₄| = 2521.91 J) must be rejected to the cooler to close the cycle.</li>
+          <li data-i18n="conc3"><strong>Geometric Meaning of T(S):</strong> Because isothermal processes occur at constant T and reversible adiabatic processes occur at constant S (ΔS = 0), the Carnot cycle degenerates into an exact rectangle in T(S) coordinates, whose enclosed area equals the net work A_cycle.</li>
+          <li data-i18n="conc4"><strong>Effect of k₂ on Efficiency:</strong> Increasing the adiabatic expansion ratio k₂ cools the gas further during expansion, lowering T₃ relative to T₁. Consequently, η = 1 − k₂^(1−γ) rises monotonically from 12.64% (at k₂ = 1.5) to 37.00% (at k₂ = 4.0). Notably, efficiency is independent of the isothermal ratio k₁.</li>
+        </ol>
+      </div>
+
+      <div class="card mt-5">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="codeTitle">Python Source Code (Variant 12 Complete Script)</h2>
+            <p class="card-subtitle" data-i18n="codeSub">Self-contained NumPy &amp; Matplotlib script used to compute tables and generate all 3 figures</p>
+          </div>
+          <button id="copyCodeBtn" class="btn btn-primary" type="button" data-i18n="copyBtn">📋 Copy Code</button>
+        </div>
+
+        <pre class="code-container mono"><code id="pythonCodeBlock"></code></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast">Copied to clipboard!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== TRANSLATIONS (EN / বাংলা) ====================
+      const I18N = {
+        en: {
+          headerKicker: 'ITMO University • Faculty of Software Engineering and Computer Systems',
+          headerTitle: 'Laboratory Work No. 3: Numerical Simulation of the Carnot Cycle (Variant 12)',
+          headerMeta: 'Md Tamim Sifatullah | CSE, ITMO University (Group P3131) | Course: Основы физических процессов',
+          tab1: '1. Simulator & Live Diagrams',
+          tab2: '2. Theory & Physical Model',
+          tab3: '3. Analytical Results & Tables',
+          tab4: '4. Research: η(k₂) Analysis',
+          tab5: '5. Conclusions & Python Code',
+          engineTitle: 'Live Carnot Heat Engine',
+          engineSub: 'Frictionless piston, ideal gas molecules & dynamic thermal base',
+          pause: 'Pause',
+          play: 'Play',
+          speedLabel: 'Speed:',
+          stBtn0: '1→2 Isothermal Exp.',
+          stBtn1: '2→3 Adiabatic Exp.',
+          stBtn2: '3→4 Isothermal Comp.',
+          stBtn3: '4→1 Adiabatic Comp.',
+          lblP: 'Pressure P',
+          lblV: 'Volume V',
+          lblT: 'Temperature T',
+          lblS: 'Entropy S',
+          pvTitle: 'P(V) Diagram',
+          tsTitle: 'T(S) Diagram (Rectangle)',
+          sandboxTitle: 'Interactive Parameter Sandbox (Live Defense Q&A)',
+          sandboxSub: 'Adjust gas type, k₁, or k₂ to demonstrate thermodynamic laws in real time',
+          resetBtn: '↺ Reset to Variant 12',
+          gasTypeLbl: 'Gas Type (Degrees of Freedom i):',
+          gasMono: 'Monatomic',
+          gasDia: 'Diatomic',
+          gasPoly: 'Polyatomic ★',
+          k1Lbl: 'Isothermal Ratio k₁ = V₂/V₁',
+          k2Lbl: 'Adiabatic Ratio k₂ = V₃/V₂',
+          kpiT1: 'Heater T₁',
+          kpiT3: 'Cooler T₃',
+          kpiQ12: 'Heat In Q₁₂',
+          kpiA: 'Net Work A_cycle',
+          thObjTitle: '1. Laboratory Objective',
+          thObjBody: 'To study the laws of reversible thermodynamic processes (isothermal and adiabatic) using the ideal Carnot cycle, calculate state parameters of the working substance, construct P(V) and T(S) thermodynamic diagrams, and evaluate the thermal efficiency of an ideal heat engine numerically.',
+          thStagesTitle: '2. Four Stages of the Carnot Cycle',
+          thStage1: '<strong>1 → 2 (Isothermal Expansion, T = T₁):</strong> Gas absorbs heat Q₁₂ from the heater and expands; ΔU = 0, so Q₁₂ = A₁₂.',
+          thStage2: '<strong>2 → 3 (Adiabatic Expansion, Q = 0):</strong> Thermally insulated expansion; gas does work using internal energy (A₂₃ = −ΔU₂₃), cooling from T₁ to T₃ with ΔS = 0.',
+          thStage3: '<strong>3 → 4 (Isothermal Compression, T = T₃):</strong> External work compresses the gas while rejecting heat |Q₃₄| to the cooler; ΔU = 0.',
+          thStage4: '<strong>4 → 1 (Adiabatic Compression, Q = 0):</strong> Insulated compression raises temperature back from T₃ to T₁, closing the cycle (ΔS = 0).',
+          thLaw2Title: '3. Second Law of Thermodynamics',
+          thLaw2Body: 'It is impossible to convert all heat absorbed from a single reservoir into work in a cyclic process. A portion of the heat (|Q₃₄|) must be rejected to a colder reservoir (T₃ > 0 K) to return the working substance to its initial state; thus, η < 100%.',
+          thDataTitle: 'Variant 12 Initial Data (SI Units)',
+          colParam: 'Parameter',
+          colSym: 'Symbol',
+          colGiven: 'Given Value',
+          colSI: 'SI Value',
+          pGas: 'Gas Type (Degrees of freedom)',
+          pGasVal: '6 (Polyatomic)',
+          pGamma: 'Adiabatic Index',
+          pNu: 'Amount of Substance',
+          pP1: 'Initial Pressure (Point 1)',
+          pV1: 'Initial Volume (Point 1)',
+          pK1: 'Isothermal Expansion Ratio',
+          pK2: 'Adiabatic Expansion Ratio',
+          pR: 'Universal Gas Constant',
+          thEqTitle: 'Governing Mathematical Equations',
+          eqIdeal: 'Ideal Gas Law (Mendeleev–Clapeyron)',
+          eqFirst: 'First Law of Thermodynamics',
+          eqIso: 'Isothermal Process (T = const)',
+          eqAdia: "Adiabatic Process (Poisson's Equations, Q = 0)",
+          eqClose: 'Cycle Closure Condition & Entropy Change',
+          eqEta: 'Thermal Efficiency (Carnot Theorem)',
+          resT1Title: 'Summary Table 1: State Parameters at Nodal Points (Points 1–4)',
+          resT1Sub: 'Automatically updates with current Sandbox parameters (Default: Variant 12)',
+          colPt: 'Point',
+          colP: 'Pressure P (kPa)',
+          colV: 'Volume V (m³)',
+          colT: 'Temperature T (K)',
+          colS: 'Entropy S (J/K)',
+          resT2Title: 'Summary Table 2: Energy Balance per Process (A, Q, ΔU)',
+          resT2Sub: 'Verification of First Law of Thermodynamics across all four stages',
+          colProc: 'Process',
+          colType: 'Process Type',
+          colA: 'Work A (J)',
+          colQ: 'Heat Q (J)',
+          colDU: 'Internal Energy ΔU (J)',
+          verifTitle: 'Thermal Efficiency Verification (Method 1 vs. Method 2)',
+          verifM1: 'Method 1: Work-to-Heat Ratio (η₁ = A_cycle / Q_heater)',
+          verifM2: 'Method 2: Temperature Ratio (η₂ = 1 − T₃ / T₁)',
+          reschTitle: 'Effect of Adiabatic Expansion Ratio k₂ on Thermal Efficiency η(k₂)',
+          reschSub: 'Evaluating η(k₂) = 1 − k₂^(1−γ) for k₂ ∈ [1.5, 4.0] with step 0.5',
+          compareCheck: 'Overlay Gas Comparison (i = 3, 5, 6)',
+          reschTableTitle: 'Calculated Efficiency Data Table (Polyatomic Gas, i = 6, γ = 4/3)',
+          rowPoly: 'Polyatomic (i=6, γ=4/3) ★',
+          rowDia: 'Diatomic (i=5, γ=7/5)',
+          rowMono: 'Monatomic (i=3, γ=5/3)',
+          concTitle: 'Key Scientific Conclusions',
+          conc1: '<strong>First Law &amp; Energy Conservation:</strong> Over the complete closed cycle, the total change in internal energy is zero (ΔU_cycle = 0 J), and the net work performed by the gas equals the net heat absorbed (A_cycle = Q_cycle = 487.95 J). The adiabatic works A₂₃ (+1532.04 J) and A₄₁ (−1532.04 J) cancel each other out.',
+          conc2: '<strong>Second Law of Thermodynamics:</strong> The thermal efficiency of the ideal Carnot engine (η = 16.21%) is strictly less than 100%. It is physically impossible to convert all heat absorbed from the heater (Q₁₂ = 3009.86 J) into work; a portion (|Q₃₄| = 2521.91 J) must be rejected to the cooler to close the cycle.',
+          conc3: '<strong>Geometric Meaning of T(S):</strong> Because isothermal processes occur at constant T and reversible adiabatic processes occur at constant S (ΔS = 0), the Carnot cycle degenerates into an exact rectangle in T(S) coordinates, whose enclosed area equals the net work A_cycle.',
+          conc4: '<strong>Effect of k₂ on Efficiency:</strong> Increasing the adiabatic expansion ratio k₂ cools the gas further during expansion, lowering T₃ relative to T₁. Consequently, η = 1 − k₂^(1−γ) rises monotonically from 12.64% (at k₂ = 1.5) to 37.00% (at k₂ = 4.0). Notably, efficiency is independent of the isothermal ratio k₁.',
+          codeTitle: 'Python Source Code (Variant 12 Complete Script)',
+          codeSub: 'Self-contained NumPy & Matplotlib script used to compute tables and generate all 3 figures',
+          copyBtn: '📋 Copy Code',
+          copiedMsg: 'Python code copied to clipboard!',
+          stages: [
+            {
+              title: 'Stage 1 (1 → 2): Isothermal Expansion (T = T₁)',
+              text: 'The cylinder sits on the Hot Heater (T₁). The gas absorbs heat (+Q₁₂) and expands, pushing the piston upward (A > 0). Because temperature stays constant, ΔU = 0 and all absorbed heat becomes work.',
+              formula: 'T = T₁ (const) | ΔU = 0 | Q₁₂ = A₁₂ = νRT₁·ln(k₁)',
+              baseTitle: 'HEATER (Hot Reservoir)',
+              baseSub: '▲ ▲  +Q₁₂ Heat Absorbed  ▲ ▲',
+              procType: 'Isothermal expansion'
+            },
+            {
+              title: 'Stage 2 (2 → 3): Adiabatic Expansion (Q = 0)',
+              text: 'The cylinder is placed on the Thermal Insulator (Q = 0). The gas continues expanding using its own internal energy (A = −ΔU > 0), causing the temperature to drop from T₁ to T₃ while entropy remains constant (ΔS = 0).',
+              formula: 'Q = 0 | ΔS = 0 | P·V^γ = const | A₂₃ = −ΔU₂₃',
+              baseTitle: 'THERMAL INSULATOR',
+              baseSub: 'Q = 0  |  ΔS = 0 (No Heat Flow)',
+              procType: 'Adiabatic expansion'
+            },
+            {
+              title: 'Stage 3 (3 → 4): Isothermal Compression (T = T₃)',
+              text: 'The cylinder sits on the Cold Cooler (T₃). External force compresses the gas (A < 0), and the generated heat (−Q₃₄) is rejected into the cooler so temperature stays constant at T₃ (ΔU = 0).',
+              formula: 'T = T₃ (const) | ΔU = 0 | Q₃₄ = A₃₄ = νRT₃·ln(1/k₁)',
+              baseTitle: 'COOLER (Cold Reservoir)',
+              baseSub: '▼ ▼  −Q₃₄ Heat Rejected  ▼ ▼',
+              procType: 'Isothermal compression'
+            },
+            {
+              title: 'Stage 4 (4 → 1): Adiabatic Compression (Q = 0)',
+              text: 'Back on the Thermal Insulator (Q = 0), external work compresses the gas to its initial volume V₁. Internal energy rises (ΔU > 0), heating the gas from T₃ back to T₁ and closing the cycle.',
+              formula: 'Q = 0 | ΔS = 0 | V₄ = k₂·V₁ (Cycle Closure)',
+              baseTitle: 'THERMAL INSULATOR',
+              baseSub: 'Q = 0  |  ΔS = 0 (No Heat Flow)',
+              procType: 'Adiabatic compression'
+            }
+          ],
+          totalRow: 'Total Cycle',
+          closedLoop: 'Closed Loop',
+          expanding: 'Expanding',
+          compressing: 'Compressing'
+        },
+        bn: {
+          headerKicker: 'ITMO ইউনিভার্সিটি • ফ্যাকাল্টি অব সফটওয়্যার ইঞ্জিনিয়ারিং অ্যান্ড কম্পিউটার সিস্টেমস',
+          headerTitle: 'ল্যাবরেটরি ওয়ার্ক নং ০৩: কার্নো চক্রের নিউমেরিক্যাল সিমুলেশন (ভ্যারিয়েন্ট ১২)',
+          headerMeta: 'Md Tamim Sifatullah | CSE, ITMO University (Group P3131) | কোর্স: Основы физических процессов',
+          tab1: '১. সিমুলেটর ও লাইভ গ্রাফ',
+          tab2: '২. থিওরি ও ভৌত মডেল',
+          tab3: '৩. ফলাফল ও টেবিল',
+          tab4: '৪. গবেষণা: η(k₂) বিশ্লেষণ',
+          tab5: '৫. উপসংহার ও Python কোড',
+          engineTitle: 'লাইভ কার্নো তাপীয় ইঞ্জিন',
+          engineSub: 'ঘর্ষণহীন পিস্টন, আদর্শ গ্যাসের অণু ও তাপীয় ভিত্তি',
+          pause: 'পজ করুন',
+          play: 'চালান',
+          speedLabel: 'গতি:',
+          stBtn0: '১→২ সমোষ্ণ প্রসারণ',
+          stBtn1: '২→৩ রুদ্ধতাপীয় প্রসারণ',
+          stBtn2: '৩→৪ সমোষ্ণ সংকোচন',
+          stBtn3: '৪→১ রুদ্ধতাপীয় সংকোচন',
+          lblP: 'চাপ P',
+          lblV: 'আয়তন V',
+          lblT: 'তাপমাত্রা T',
+          lblS: 'এনট্রপি S',
+          pvTitle: 'P(V) ডায়াগ্রাম',
+          tsTitle: 'T(S) ডায়াগ্রাম (আয়তক্ষেত্র)',
+          sandboxTitle: 'ইন্টারেক্টিভ এক্সপেরিমেন্ট স্যান্ডবক্স (লাইভ ডিফেন্স)',
+          sandboxSub: 'গ্যাসের ধরন, k₁ বা k₂ পরিবর্তন করে সরাসরি তাপগতিবিদ্যার নিয়ম প্রদর্শন করো',
+          resetBtn: '↺ ভ্যারিয়েন্ট ১২ রিসেট',
+          gasTypeLbl: 'গ্যাসের ধরন (স্বাধীনতার মাত্রা i):',
+          gasMono: 'এক-পরমাণুক',
+          gasDia: 'দ্বি-পরমাণুক',
+          gasPoly: 'বহু-পরমাণুক ★',
+          k1Lbl: 'সমোষ্ণ গুণাঙ্ক k₁ = V₂/V₁',
+          k2Lbl: 'রুদ্ধতাপীয় গুণাঙ্ক k₂ = V₃/V₂',
+          kpiT1: 'হিটার T₁',
+          kpiT3: 'কুলার T₃',
+          kpiQ12: 'গৃহীত তাপ Q₁₂',
+          kpiA: 'মোট কাজ A_cycle',
+          thObjTitle: '১. ল্যাবের মূল উদ্দেশ্য',
+          thObjBody: 'আদর্শ কার্নো চক্রের মাধ্যমে প্রত্যাবর্তী তাপগতীয় প্রক্রিয়া (সমোষ্ণ ও রুদ্ধতাপীয়) অধ্যয়ন করা, কার্যকরী পদার্থের অবস্থার প্যারামিটার নির্ণয়, P(V) ও T(S) ডায়াগ্রাম অঙ্কন এবং আদর্শ তাপীয় ইঞ্জিনের দক্ষতা নিউমেরিক্যালি বিশ্লেষণ করা।',
+          thStagesTitle: '২. কার্নো চক্রের ৪টি ধাপ',
+          thStage1: '<strong>১ → ২ (সমোষ্ণ প্রসারণ, T = T₁):</strong> গ্যাস হিটার থেকে Q₁₂ তাপ শোষণ করে প্রসারিত হয়; ΔU = 0 হওয়ায় Q₁₂ = A₁₂।',
+          thStage2: '<strong>২ → ৩ (রুদ্ধতাপীয় প্রসারণ, Q = 0):</strong> তাপ-নিরোধক অবস্থায় গ্যাস অভ্যন্তরীণ শক্তি ব্যয় করে কাজ করে (A₂₃ = −ΔU₂₃), ফলে তাপমাত্রা T₁ থেকে T₃-এ নামে এবং ΔS = 0 থাকে।',
+          thStage3: '<strong>৩ → ৪ (সমোষ্ণ সংকোচন, T = T₃):</strong> বাহ্যিক বল গ্যাসকে সংকুচিত করে এবং কুলারে |Q₃₄| তাপ বর্জন করে; ΔU = 0।',
+          thStage4: '<strong>৪ → ১ (রুদ্ধতাপীয় সংকোচন, Q = 0):</strong> তাপ-নিরোধক সংকোচনে তাপমাত্রা T₃ থেকে আবার T₁-এ ফিরে আসে এবং চক্রটি সম্পূর্ণ হয় (ΔS = 0)।',
+          thLaw2Title: '৩. তাপগতিবিদ্যার দ্বিতীয় সূত্র',
+          thLaw2Body: 'কোনো বদ্ধ চক্রে কেবল একটি তাপ উৎস থেকে তাপ শোষণ করে তাকে ১০০% কাজে রূপান্তর করা সম্ভব নয়। চক্র সম্পূর্ণ করতে অবশ্যই কিছু তাপ (|Q₃₄|) শীতল তাপগ্রাহকে (T₃ > 0 K) বর্জন করতে হয়; তাই দক্ষতা সর্বদা η < 100%।',
+          thDataTitle: 'ভ্যারিয়েন্ট ১২-এর প্রদত্ত ডেটা (SI এককে)',
+          colParam: 'প্যারামিটার',
+          colSym: 'প্রতীক',
+          colGiven: 'প্রদত্ত মান',
+          colSI: 'SI মান',
+          pGas: 'গ্যাসের ধরন (স্বাধীনতার মাত্রা)',
+          pGasVal: '6 (বহু-পরমাণুক)',
+          pGamma: 'অ্যাডায়াবেটিক সূচক',
+          pNu: 'পদার্থের পরিমাণ',
+          pP1: 'প্রাথমিক চাপ (বিন্দু ১)',
+          pV1: 'প্রাথমিক আয়তন (বিন্দু ১)',
+          pK1: 'সমোষ্ণ প্রসারণ গুণাঙ্ক',
+          pK2: 'রুদ্ধতাপীয় প্রসারণ গুণাঙ্ক',
+          pR: 'সর্বজনীন গ্যাস ধ্রুবক',
+          thEqTitle: 'মূল গাণিতিক সমীকরণসমূহ',
+          eqIdeal: 'আদর্শ গ্যাস সমীকরণ (মেন্ডেলিভ–ক্ল্যাপেইরন)',
+          eqFirst: 'তাপগতিবিদ্যার প্রথম সূত্র',
+          eqIso: 'সমোষ্ণ প্রক্রিয়া (T = const)',
+          eqAdia: 'রুদ্ধতাপীয় প্রক্রিয়া (পয়েসঁর সমীকরণ, Q = 0)',
+          eqClose: 'চক্র সমাপ্তির শর্ত ও এনট্রপির পরিবর্তন',
+          eqEta: 'তাপীয় দক্ষতা (কার্নোর উপপাদ্য)',
+          resT1Title: 'সারাংশ টেবিল ১: ৪টি শীর্ষবিন্দুর মান (Points 1–4)',
+          resT1Sub: 'স্যান্ডবক্স প্যারামিটার পরিবর্তন করলে স্বয়ংক্রিয়ভাবে আপডেট হয় (ডিফল্ট: ভ্যারিয়েন্ট ১২)',
+          colPt: 'বিন্দু',
+          colP: 'চাপ P (kPa)',
+          colV: 'আয়তন V (m³)',
+          colT: 'তাপমাত্রা T (K)',
+          colS: 'এনট্রপি S (J/K)',
+          resT2Title: 'সারাংশ টেবিল ২: প্রতিটি প্রক্রিয়ার শক্তির ভারসাম্য (A, Q, ΔU)',
+          resT2Sub: 'চারটি ধাপে তাপগতিবিদ্যার প্রথম সূত্রের যাচাইকরণ',
+          colProc: 'প্রক্রিয়া',
+          colType: 'ধরন',
+          colA: 'কাজ A (J)',
+          colQ: 'তাপ Q (J)',
+          colDU: 'অভ্যন্তরীণ শক্তি ΔU (J)',
+          verifTitle: 'তাপীয় দক্ষতা যাচাইকরণ (পদ্ধতি ১ বনাম পদ্ধতি ২)',
+          verifM1: 'পদ্ধতি ১: কাজ ও গৃহীত তাপের অনুপাত (η₁ = A_cycle / Q_heater)',
+          verifM2: 'পদ্ধতি ২: তাপমাত্রার অনুপাত (η₂ = 1 − T₃ / T₁)',
+          reschTitle: 'রুদ্ধতাপীয় প্রসারণ গুণাঙ্ক k₂-এর ওপর দক্ষতা η(k₂)-এর নির্ভরশীলতা',
+          reschSub: 'k₂ ∈ [1.5, 4.0] (ধাপ 0.5)-এর জন্য η(k₂) = 1 − k₂^(1−γ) বিশ্লেষণ',
+          compareCheck: 'অন্যান্য গ্যাসের সাথে তুলনা দেখাও (i = 3, 5, 6)',
+          reschTableTitle: 'দক্ষতার হিসাবকৃত ডেটা টেবিল (বহু-পরমাণুক গ্যাস, i = 6, γ = 4/3)',
+          rowPoly: 'বহু-পরমাণুক (i=6, γ=4/3) ★',
+          rowDia: 'দ্বি-পরমাণুক (i=5, γ=7/5)',
+          rowMono: 'এক-পরমাণুক (i=3, γ=5/3)',
+          concTitle: 'মূল বৈজ্ঞানিক উপসংহার',
+          conc1: '<strong>১ম সূত্র ও শক্তির নিত্যতা:</strong> সম্পূর্ণ বদ্ধ চক্রে মোট অভ্যন্তরীণ শক্তির পরিবর্তন শূন্য (ΔU_cycle = 0 J) এবং নিট কাজ গৃহীত নিট তাপের সমান (A_cycle = Q_cycle = 487.95 J)। রুদ্ধতাপীয় কাজ A₂₃ (+1532.04 J) ও A₄₁ (−1532.04 J) একে অপরকে কাটাকাটি করে।',
+          conc2: '<strong>তাপগতিবিদ্যার ২য় সূত্র:</strong> আদর্শ কার্নো ইঞ্জিনের দক্ষতা (η = 16.21%) সর্বদা ১০০%-এর কম। হিটার থেকে গৃহীত সম্পূর্ণ তাপ (Q₁₂ = 3009.86 J) কাজে রূপান্তর সম্ভব নয়; চক্র সম্পূর্ণ করতে |Q₃₄| = 2521.91 J তাপ কুলারে বর্জন করতেই হয়।',
+          conc3: '<strong>T(S) ডায়াগ্রামের জ্যামিতিক অর্থ:</strong> সমোষ্ণ প্রক্রিয়ায় T স্থির এবং প্রত্যাবর্তী রুদ্ধতাপীয় প্রক্রিয়ায় S স্থির (ΔS = 0) হওয়ায় T(S) গ্রাফে কার্নো চক্র একটি নিখুঁত আয়তক্ষেত্র তৈরি করে, যার ক্ষেত্রফলই মোট কাজ A_cycle।',
+          conc4: '<strong>দক্ষতার ওপর k₂-এর প্রভাব:</strong> k₂ বাড়ালে রুদ্ধতাপীয় প্রসারণে গ্যাস আরও ঠান্ডা হয় (T₃ কমে), ফলে η = 1 − k₂^(1−γ) ক্রমাগত বাড়ে (k₂ = 1.5-এ 12.64% থেকে k₂ = 4.0-এ 37.00%)। উল্লেখ্য, দক্ষতা k₁-এর ওপর নির্ভর করে না।',
+          codeTitle: 'Python সোর্স কোড (ভ্যারিয়েন্ট ১২ সম্পূর্ণ স্ক্রিপ্ট)',
+          codeSub: 'টেবিল ও ৩টি গ্রাফ তৈরির জন্য ব্যবহৃত NumPy এবং Matplotlib কোড',
+          copyBtn: '📋 কোড কপি করুন',
+          copiedMsg: 'Python কোড ক্লিপবোর্ডে কপি হয়েছে!',
+          stages: [
+            {
+              title: 'ধাপ ১ (১ → ২): সমোষ্ণ প্রসারণ (T = T₁)',
+              text: 'সিলিন্ডারটি গরম হিটারের (T₁) ওপর আছে। গ্যাস তাপ (+Q₁₂) শোষণ করে প্রসারিত হচ্ছে এবং পিস্টনকে ওপরে ঠেলছে (A > 0)। তাপমাত্রা স্থির থাকায় ΔU = 0 এবং গৃহীত সম্পূর্ণ তাপ কাজে রূপান্তরিত হয়।',
+              formula: 'T = T₁ (const) | ΔU = 0 | Q₁₂ = A₁₂ = νRT₁·ln(k₁)',
+              baseTitle: 'তাপ উৎস / হিটার',
+              baseSub: '▲ ▲  +Q₁₂ তাপ শোষণ হচ্ছে  ▲ ▲',
+              procType: 'সমোষ্ণ প্রসারণ'
+            },
+            {
+              title: 'ধাপ ২ (২ → ৩): রুদ্ধতাপীয় প্রসারণ (Q = 0)',
+              text: 'সিলিন্ডারটি তাপ-নিরোধক স্ট্যান্ডে (Q = 0) রাখা। গ্যাস নিজের অভ্যন্তরীণ শক্তি ব্যয় করে প্রসারিত হচ্ছে (A = −ΔU > 0), ফলে তাপমাত্রা T₁ থেকে T₃-এ নামছে এবং এনট্রপি স্থির (ΔS = 0) থাকছে।',
+              formula: 'Q = 0 | ΔS = 0 | P·V^γ = const | A₂₃ = −ΔU₂₃',
+              baseTitle: 'তাপ-নিরোধক স্ট্যান্ড',
+              baseSub: 'Q = 0  |  ΔS = 0 (তাপ প্রবাহ বন্ধ)',
+              procType: 'রুদ্ধতাপীয় প্রসারণ'
+            },
+            {
+              title: 'ধাপ ৩ (৩ → ৪): সমোষ্ণ সংকোচন (T = T₃)',
+              text: 'সিলিন্ডারটি ঠান্ডা কুলারের (T₃) ওপর রাখা। বাহ্যিক বল গ্যাসকে সংকুচিত করছে (A < 0) এবং উৎপন্ন তাপ (−Q₃₄) কুলারে বর্জন হচ্ছে, ফলে তাপমাত্রা T₃ স্থির থাকছে (ΔU = 0)।',
+              formula: 'T = T₃ (const) | ΔU = 0 | Q₃₄ = A₃₄ = νRT₃·ln(1/k₁)',
+              baseTitle: 'তাপগ্রাহক / কুলার',
+              baseSub: '▼ ▼  −Q₃₄ তাপ বর্জন হচ্ছে  ▼ ▼',
+              procType: 'সমোষ্ণ সংকোচন'
+            },
+            {
+              title: 'ধাপ ৪ (৪ → ১): রুদ্ধতাপীয় সংকোচন (Q = 0)',
+              text: 'পুনরায় তাপ-নিরোধক স্ট্যান্ডে (Q = 0) বাহ্যিক কাজ গ্যাসকে প্রাথমিক আয়তন V₁-এ সংকুচিত করছে। অভ্যন্তরীণ শক্তি বেড়ে (ΔU > 0) তাপমাত্রা T₃ থেকে আবার T₁-এ ফিরে আসছে।',
+              formula: 'Q = 0 | ΔS = 0 | V₄ = k₂·V₁ (চক্র সমাপ্তি)',
+              baseTitle: 'তাপ-নিরোধক স্ট্যান্ড',
+              baseSub: 'Q = 0  |  ΔS = 0 (তাপ প্রবাহ বন্ধ)',
+              procType: 'রুদ্ধতাপীয় সংকোচন'
+            }
+          ],
+          totalRow: 'মোট চক্র',
+          closedLoop: 'বদ্ধ চক্র',
+          expanding: 'প্রসারণ',
+          compressing: 'সংকোচন'
+        }
+      };
+
+      // ==================== CONSTANTS & STATE ====================
+      const R = 8.314;
+      const NU = 0.8;
+      const P1 = 175000;
+      const V1 = 0.018;
+      const STAGE_COLORS = ['#dc2626', '#16a34a', '#2563eb', '#9333ea'];
+
+      const state = {
+        lang: 'en',
+        i: 6,
+        k1: 2.6,
+        k2: 1.7,
+        phase: 0.0,
+        isPlaying: true,
+        speed: 1.0,
+        compareGases: true,
+        lastTime: 0,
+        lastStage: -1,
+        model: null
+      };
+
+      // Ideal gas molecules
+      const particles = Array.from({ length: 52 }, () => {
+        const a = Math.random() * Math.PI * 2;
+        return {
+          nx: 0.08 + Math.random() * 0.84,
+          ny: 0.08 + Math.random() * 0.84,
+          vx: Math.cos(a) * (0.45 + Math.random() * 0.55),
+          vy: Math.sin(a) * (0.45 + Math.random() * 0.55)
+        };
+      });
+
+      // ==================== PHYSICS ENGINE ====================
+      function computeCarnotModel(i, k1, k2) {
+        const gamma = (i + 2) / i;
+        const nuR = NU * R;
+
+        const T1 = (P1 * V1) / nuR;
+        const S1 = 0.0;
+
+        const T2 = T1;
+        const V2 = k1 * V1;
+        const P2 = P1 / k1;
+        const S2 = S1 + nuR * Math.log(k1);
+
+        const V3 = k2 * V2;
+        const P3 = P2 * Math.pow(V2 / V3, gamma);
+        const T3 = (P3 * V3) / nuR;
+        const S3 = S2;
+
+        const T4 = T3;
+        const V4 = k2 * V1;
+        const P4 = (nuR * T4) / V4;
+        const S4 = S1;
+
+        const N = 100;
+        const segs = [[], [], [], []];
+        for (let n = 0; n <= N; n++) {
+          const f = n / N;
+          const v12 = V1 + (V2 - V1) * f;
+          segs[0].push({ V: v12, P: (nuR * T1) / v12, T: T1, S: S1 + nuR * Math.log(v12 / V1) });
+
+          const v23 = V2 + (V3 - V2) * f;
+          const p23 = P2 * Math.pow(V2 / v23, gamma);
+          segs[1].push({ V: v23, P: p23, T: (p23 * v23) / nuR, S: S2 });
+
+          const v34 = V3 + (V4 - V3) * f;
+          segs[2].push({ V: v34, P: (nuR * T3) / v34, T: T3, S: S3 + nuR * Math.log(v34 / V3) });
+
+          const v41 = V4 + (V1 - V4) * f;
+          const p41 = P4 * Math.pow(V4 / v41, gamma);
+          segs[3].push({ V: v41, P: p41, T: (p41 * v41) / nuR, S: S4 });
+        }
+
+        const A12 = nuR * T1 * Math.log(k1);
+        const Q12 = A12;
+        const dU12 = 0;
+
+        const dU23 = (i / 2) * nuR * (T3 - T1);
+        const A23 = -dU23;
+        const Q23 = 0;
+
+        const A34 = nuR * T3 * Math.log(1 / k1);
+        const Q34 = A34;
+        const dU34 = 0;
+
+        const dU41 = (i / 2) * nuR * (T1 - T3);
+        const A41 = -dU41;
+        const Q41 = 0;
+
+        const A_cycle = A12 + A23 + A34 + A41;
+        const Q_cycle = Q12 + Q34;
+        const eta1 = (A_cycle / Q12) * 100;
+        const eta2 = (1 - T3 / T1) * 100;
+
+        return {
+          i, gamma, k1, k2,
+          points: [
+            { id: 1, P: P1, V: V1, T: T1, S: S1 },
+            { id: 2, P: P2, V: V2, T: T2, S: S2 },
+            { id: 3, P: P3, V: V3, T: T3, S: S3 },
+            { id: 4, P: P4, V: V4, T: T4, S: S4 }
+          ],
+          segs,
+          energies: [
+            { proc: '1 → 2', A: A12, Q: Q12, dU: dU12 },
+            { proc: '2 → 3', A: A23, Q: Q23, dU: dU23 },
+            { proc: '3 → 4', A: A34, Q: Q34, dU: dU34 },
+            { proc: '4 → 1', A: A41, Q: Q41, dU: dU41 }
+          ],
+          total: { A: A_cycle, Q: Q_cycle, dU: 0 },
+          eta1, eta2
+        };
+      }
+
+      function getCurrentState(model, phase) {
+        const stage = Math.floor(phase) % 4;
+        const f = phase - Math.floor(phase);
+        const pts = model.points;
+        const nuR = NU * R;
+        const g = model.gamma;
+
+        if (stage === 0) {
+          const V = pts[0].V + (pts[1].V - pts[0].V) * f;
+          const T = pts[0].T;
+          return { stage, f, V, T, P: (nuR * T) / V, S: pts[0].S + nuR * Math.log(V / pts[0].V) };
+        } else if (stage === 1) {
+          const V = pts[1].V + (pts[2].V - pts[1].V) * f;
+          const P = pts[1].P * Math.pow(pts[1].V / V, g);
+          return { stage, f, V, P, T: (P * V) / nuR, S: pts[1].S };
+        } else if (stage === 2) {
+          const V = pts[2].V + (pts[3].V - pts[2].V) * f;
+          const T = pts[2].T;
+          return { stage, f, V, T, P: (nuR * T) / V, S: pts[2].S + nuR * Math.log(V / pts[2].V) };
+        } else {
+          const V = pts[3].V + (pts[0].V - pts[3].V) * f;
+          const P = pts[3].P * Math.pow(pts[3].V / V, g);
+          return { stage, f, V, P, T: (P * V) / nuR, S: pts[3].S };
+        }
+      }
+
+      // ==================== CANVAS RENDERING ====================
+      const engineCanvas = document.getElementById('engineCanvas');
+      const pvCanvas = document.getElementById('pvCanvas');
+      const tsCanvas = document.getElementById('tsCanvas');
+      const etaCanvas = document.getElementById('etaCanvas');
+
+      function setupCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return null;
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.floor(rect.width);
+        const h = Math.floor(rect.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function tempColor(T, Tmin, Tmax) {
+        const t = Math.max(0, Math.min(1, (T - Tmin) / Math.max(1, Tmax - Tmin)));
+        const r = Math.round(56 + (249 - 56) * t);
+        const g = Math.round(189 + (115 - 189) * t);
+        const b = Math.round(248 + (22 - 248) * t);
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function drawEngine(curr, dt) {
+        const res = setupCanvas(engineCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+        ctx.clearRect(0, 0, w, h);
+
+        const m = state.model;
+        const dict = I18N[state.lang];
+        const stInfo = dict.stages[curr.stage];
+        const Vmin = m.points[0].V, Vmax = m.points[2].V;
+        const Tmin = m.points[2].T, Tmax = m.points[0].T;
+
+        const cylW = Math.min(190, w * 0.48);
+        const cylX = (w - cylW) / 2;
+        const cylTop = 44;
+        const baseH = 54;
+        const cylBottom = h - baseH - 18;
+        const cylH = cylBottom - cylTop;
+
+        const vNorm = (curr.V - Vmin) / Math.max(1e-6, Vmax - Vmin);
+        const gasH = cylH * (0.24 + vNorm * 0.62);
+        const pistonY = cylBottom - gasH;
+
+        // Chamber thermal glow
+        const tNorm = (curr.T - Tmin) / Math.max(1, Tmax - Tmin);
+        const grad = ctx.createLinearGradient(0, pistonY, 0, cylBottom);
+        grad.addColorStop(0, `rgba(${Math.round(56 + 190 * tNorm)}, ${Math.round(140 - 60 * tNorm)}, ${Math.round(240 - 200 * tNorm)}, 0.14)`);
+        grad.addColorStop(1, `rgba(${Math.round(56 + 190 * tNorm)}, ${Math.round(140 - 60 * tNorm)}, ${Math.round(240 - 200 * tNorm)}, 0.30)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(cylX + 3, pistonY, cylW - 6, gasH);
+
+        // Molecules
+        const spd = (0.45 + 0.75 * Math.sqrt(curr.T / Tmax)) * (state.isPlaying ? state.speed : 0.2);
+        ctx.fillStyle = tempColor(curr.T, Tmin, Tmax);
+        for (const p of particles) {
+          p.nx += p.vx * dt * spd * 0.9;
+          p.ny += p.vy * dt * spd * 0.9;
+          if (p.nx < 0.05) { p.nx = 0.05; p.vx = Math.abs(p.vx); }
+          if (p.nx > 0.95) { p.nx = 0.95; p.vx = -Math.abs(p.vx); }
+          if (p.ny < 0.06) { p.ny = 0.06; p.vy = Math.abs(p.vy); }
+          if (p.ny > 0.94) { p.ny = 0.94; p.vy = -Math.abs(p.vy); }
+          ctx.beginPath();
+          ctx.arc(cylX + 7 + p.nx * (cylW - 14), pistonY + 6 + p.ny * (gasH - 12), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cylinder Walls
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cylX, cylTop);
+        ctx.lineTo(cylX, cylBottom);
+        ctx.lineTo(cylX + cylW, cylBottom);
+        ctx.lineTo(cylX + cylW, cylTop);
+        ctx.stroke();
+
+        // Piston Head & Shaft
+        const pH = 18;
+        const pGrad = ctx.createLinearGradient(cylX, pistonY - pH, cylX + cylW, pistonY);
+        pGrad.addColorStop(0, '#64748b');
+        pGrad.addColorStop(0.5, '#e2e8f0');
+        pGrad.addColorStop(1, '#475569');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(cylX + 3, pistonY - pH, cylW - 6, pH);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(w / 2 - 7, 10, 14, pistonY - pH - 10);
+
+        // Direction Arrow
+        const isExp = curr.stage === 0 || curr.stage === 1;
+        const col = STAGE_COLORS[curr.stage];
+        const ax = cylX + cylW + 22;
+        const ay = Math.max(54, Math.min(cylBottom - 36, pistonY - 8));
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay + (isExp ? 16 : -16));
+        ctx.lineTo(ax, ay + (isExp ? -16 : 16));
+        ctx.stroke();
+        ctx.beginPath();
+        if (isExp) {
+          ctx.moveTo(ax, ay - 22); ctx.lineTo(ax - 6, ay - 12); ctx.lineTo(ax + 6, ay - 12);
+        } else {
+          ctx.moveTo(ax, ay + 22); ctx.lineTo(ax - 6, ay + 12); ctx.lineTo(ax + 6, ay + 12);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = '600 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(isExp ? dict.expanding : dict.compressing, ax + 10, ay - 2);
+        ctx.font = '700 10px monospace';
+        ctx.fillText(isExp ? 'A > 0' : 'A < 0', ax + 10, ay + 12);
+
+        // Thermal Base
+        const bx = (w - (cylW + 28)) / 2;
+        const by = cylBottom + 6;
+        const bw = cylW + 28;
+        ctx.save();
+        if (curr.stage === 0) {
+          ctx.shadowColor = 'rgba(220, 38, 38, 0.75)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#7f1d1d';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, baseH, 8); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fecaca';
+          ctx.font = '700 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${stInfo.baseTitle} (${Tmax.toFixed(1)} K)`, w / 2, by + 22);
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '600 11px sans-serif';
+          ctx.fillText(stInfo.baseSub, w / 2, by + 40);
+        } else if (curr.stage === 2) {
+          ctx.shadowColor = 'rgba(37, 99, 235, 0.75)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = '#1e3a8a';
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, baseH, 8); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#bfdbfe';
+          ctx.font = '700 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${stInfo.baseTitle} (${Tmin.toFixed(1)} K)`, w / 2, by + 22);
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = '600 11px sans-serif';
+          ctx.fillText(stInfo.baseSub, w / 2, by + 40);
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, baseH, 8); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = '700 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(stInfo.baseTitle, w / 2, by + 22);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 11px monospace';
+          ctx.fillText(stInfo.baseSub, w / 2, by + 40);
+        }
+        ctx.restore();
+      }
+
+      function drawPV(curr) {
+        const res = setupCanvas(pvCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+        ctx.clearRect(0, 0, w, h);
+
+        const m = state.model;
+        const pad = { l: 46, r: 18, t: 16, b: 34 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+        const Vmax = m.points[2].V * 1.12;
+        const Pmax = (m.points[0].P / 1000) * 1.12;
+
+        const mapX = (v) => pad.l + (v / Vmax) * pw;
+        const mapY = (p) => pad.t + ph - ((p / 1000) / Pmax) * ph;
+
+        // Gridlines
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const gy = pad.t + (ph / 4) * i;
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+          const gx = pad.l + (pw / 4) * i;
+          ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+        }
+
+        // Shaded Area
+        ctx.beginPath();
+        m.segs.forEach((seg, si) => {
+          seg.forEach((pt, pi) => {
+            const x = mapX(pt.V), y = mapY(pt.P);
+            if (si === 0 && pi === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(35, 100, 119, 0.12)';
+        ctx.fill();
+
+        // Curves
+        m.segs.forEach((seg, si) => {
+          ctx.beginPath();
+          seg.forEach((pt, pi) => {
+            const x = mapX(pt.V), y = mapY(pt.P);
+            if (pi === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = STAGE_COLORS[si];
+          ctx.lineWidth = curr.stage === si ? 3.2 : 2;
+          ctx.stroke();
+        });
+
+        // Nodal Points
+        const offs = [[8, -4], [7, -6], [-4, -9], [-14, 12]];
+        m.points.forEach((pt, idx) => {
+          const x = mapX(pt.V), y = mapY(pt.P);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '700 11px monospace';
+          ctx.fillText(String(pt.id), x + offs[idx][0], y + offs[idx][1]);
+        });
+
+        // Animated Marker
+        const cx = mapX(curr.V), cy = mapY(curr.P);
+        ctx.save();
+        ctx.shadowColor = STAGE_COLORS[curr.stage];
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = STAGE_COLORS[curr.stage];
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Axes Labels
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Volume V (m³)', pad.l + pw / 2, h - 8);
+        ctx.save();
+        ctx.translate(14, pad.t + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Pressure P (kPa)', 0, 0);
+        ctx.restore();
+      }
+
+      function drawTS(curr) {
+        const res = setupCanvas(tsCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+        ctx.clearRect(0, 0, w, h);
+
+        const m = state.model;
+        const pad = { l: 46, r: 20, t: 18, b: 34 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+
+        const Smin = -0.5, Smax = m.points[1].S * 1.18;
+        const T3 = m.points[2].T, T1 = m.points[0].T;
+        const Tpad = Math.max(18, (T1 - T3) * 0.25);
+        const Tmin = T3 - Tpad, Tmax = T1 + Tpad;
+
+        const mapX = (s) => pad.l + ((s - Smin) / (Smax - Smin)) * pw;
+        const mapY = (t) => pad.t + ph - ((t - Tmin) / (Tmax - Tmin)) * ph;
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const gy = pad.t + (ph / 4) * i;
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+          const gx = pad.l + (pw / 4) * i;
+          ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+        }
+
+        const x1 = mapX(m.points[0].S), x2 = mapX(m.points[1].S);
+        const y1 = mapY(T1), y3 = mapY(T3);
+        ctx.fillStyle = 'rgba(35, 100, 119, 0.12)';
+        ctx.fillRect(x1, y1, x2 - x1, y3 - y1);
+
+        const sides = [[x1, y1, x2, y1], [x2, y1, x2, y3], [x2, y3, x1, y3], [x1, y3, x1, y1]];
+        sides.forEach((s, idx) => {
+          ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]);
+          ctx.strokeStyle = STAGE_COLORS[idx];
+          ctx.lineWidth = curr.stage === idx ? 3.5 : 2.2;
+          ctx.stroke();
+        });
+
+        const pts = [
+          [1, x1, y1, -12, -5], [2, x2, y1, 6, -5],
+          [3, x2, y3, 6, 12], [4, x1, y3, -12, 12]
+        ];
+        pts.forEach(([id, x, y, dx, dy]) => {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '700 11px monospace';
+          ctx.fillText(String(id), x + dx, y + dy);
+        });
+
+        const cx = mapX(curr.S), cy = mapY(curr.T);
+        ctx.save();
+        ctx.shadowColor = STAGE_COLORS[curr.stage];
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = STAGE_COLORS[curr.stage];
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Entropy S (J/K)', pad.l + pw / 2, h - 8);
+        ctx.save();
+        ctx.translate(14, pad.t + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Temperature T (K)', 0, 0);
+        ctx.restore();
+      }
+
+      function drawEtaChart() {
+        const res = setupCanvas(etaCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { l: 54, r: 28, t: 28, b: 44 };
+        const pw = w - pad.l - pad.r;
+        const ph = h - pad.t - pad.b;
+
+        const kMin = 1.4, kMax = 4.15;
+        const eMin = 0, eMax = 68;
+        const mapX = (k) => pad.l + ((k - kMin) / (kMax - kMin)) * pw;
+        const mapY = (e) => pad.t + ph - ((e - eMin) / (eMax - eMin)) * ph;
+
+        // Grid & Y labels
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 10px monospace';
+        ctx.textAlign = 'right';
+        for (let e = 0; e <= 60; e += 15) {
+          const gy = mapY(e);
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+          ctx.fillText(`${e}%`, pad.l - 8, gy + 3);
+        }
+
+        // X ticks
+        ctx.textAlign = 'center';
+        for (let k = 1.5; k <= 4.01; k += 0.5) {
+          const gx = mapX(k);
+          ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+          ctx.fillText(k.toFixed(1), gx, h - pad.b + 16);
+        }
+
+        const series = state.compareGases
+          ? [
+              { i: 3, g: 5 / 3, color: '#9333ea', label: 'Monatomic (i=3, γ=5/3)', dashed: true },
+              { i: 5, g: 7 / 5, color: '#2563eb', label: 'Diatomic (i=5, γ=7/5)', dashed: true },
+              { i: 6, g: 4 / 3, color: '#1B365D', label: 'Polyatomic (i=6, γ=4/3 — Variant 12)', dashed: false }
+            ]
+          : [{ i: state.i, g: (state.i + 2) / state.i, color: '#1B365D', label: `Current Gas (i=${state.i})`, dashed: false }];
+
+        series.forEach((s) => {
+          ctx.save();
+          ctx.beginPath();
+          for (let k = 1.5; k <= 4.01; k += 0.04) {
+            const eta = (1 - Math.pow(k, 1 - s.g)) * 100;
+            const x = mapX(k), y = mapY(eta);
+            if (k === 1.5) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.i === 6 ? 3 : 2;
+          if (s.dashed) ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.restore();
+
+          // Data markers at step 0.5
+          for (let k = 1.5; k <= 4.01; k += 0.5) {
+            const eta = (1 - Math.pow(k, 1 - s.g)) * 100;
+            const x = mapX(k), y = mapY(eta);
+            ctx.fillStyle = s.color;
+            ctx.beginPath(); ctx.arc(x, y, s.i === 6 ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+            if (s.i === 6 || !state.compareGases) {
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '700 10px monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${eta.toFixed(1)}%`, x, y - 9);
+            }
+          }
+        });
+
+        // Highlight Variant 12 / Active Point
+        const gCurr = (state.i + 2) / state.i;
+        const currEta = (1 - Math.pow(state.k2, 1 - gCurr)) * 100;
+        const cx = mapX(state.k2), cy = mapY(currEta);
+        ctx.save();
+        ctx.shadowColor = '#dc2626';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Active: k₂=${state.k2.toFixed(1)}, η=${currEta.toFixed(2)}%`, Math.min(w - 175, cx + 10), cy + 16);
+
+        // Legend
+        let ly = pad.t + 10;
+        series.forEach((s) => {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(pad.l + 14, ly - 5, 16, 3);
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '600 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(s.label, pad.l + 36, ly);
+          ly += 18;
+        });
+
+        // Axis Titles
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Adiabatic Expansion Ratio k₂ = V₃/V₂', pad.l + pw / 2, h - 8);
+        ctx.save();
+        ctx.translate(16, pad.t + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Thermal Efficiency η (%)', 0, 0);
+        ctx.restore();
+      }
+
+      // ==================== UI UPDATES & TRANSLATIONS ====================
+      function applyLanguage() {
+        const dict = I18N[state.lang];
+        document.documentElement.lang = state.lang;
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key] !== undefined) {
+            el.innerHTML = dict[key];
+          }
+        });
+
+        document.getElementById('playPauseText').textContent = state.isPlaying ? dict.pause : dict.play;
+        document.getElementById('btnLangEn').classList.toggle('active', state.lang === 'en');
+        document.getElementById('btnLangBn').classList.toggle('active', state.lang === 'bn');
+
+        state.lastStage = -1;
+        updateTablesAndKPIs();
+      }
+
+      function updateTablesAndKPIs() {
+        const m = state.model;
+        const dict = I18N[state.lang];
+
+        // KPI Strip
+        document.getElementById('gammaBadge').textContent = m.gamma.toFixed(4);
+        document.getElementById('kpiT1Val').textContent = m.points[0].T.toFixed(2);
+        document.getElementById('kpiT3Val').textContent = m.points[2].T.toFixed(2);
+        document.getElementById('kpiQ12Val').textContent = m.energies[0].Q.toFixed(2);
+        document.getElementById('kpiAVal').textContent = m.total.A.toFixed(2);
+        document.getElementById('kpiEta1Val').textContent = `${m.eta1.toFixed(2)}%`;
+        document.getElementById('kpiEta2Val').textContent = `${m.eta2.toFixed(2)}%`;
+
+        // Table 1: Nodal Points
+        document.getElementById('nodalTableBody').innerHTML = m.points.map((p) => `
+          <tr>
+            <td style="font-weight:700; color:var(--navy);">Point ${p.id}</td>
+            <td>${(p.P / 1000).toFixed(2)}</td>
+            <td>${p.V.toFixed(5)}</td>
+            <td>${p.T.toFixed(2)}</td>
+            <td>${p.S.toFixed(2)}</td>
+          </tr>
+        `).join('');
+
+        // Table 2: Energy Balance
+        const rows = m.energies.map((e, idx) => `
+          <tr>
+            <td class="mono" style="font-weight:700; color:${STAGE_COLORS[idx]}">${e.proc}</td>
+            <td>${dict.stages[idx].procType}</td>
+            <td class="mono">${e.A >= 0 ? '+' : ''}${e.A.toFixed(2)}</td>
+            <td class="mono">${e.Q >= 0 ? '+' : ''}${e.Q.toFixed(2)}</td>
+            <td class="mono">${e.dU >= 0 ? '+' : ''}${e.dU.toFixed(2)}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('energyTableBody').innerHTML = rows + `
+          <tr class="total-row">
+            <td>${dict.totalRow}</td>
+            <td>${dict.closedLoop}</td>
+            <td class="mono">+${m.total.A.toFixed(2)}</td>
+            <td class="mono">+${m.total.Q.toFixed(2)}</td>
+            <td class="mono">0.00</td>
+          </tr>
+        `;
+
+        // Verification Card
+        document.getElementById('verifM1Eq').textContent =
+          `η₁ = ${m.total.A.toFixed(2)} / ${m.energies[0].Q.toFixed(2)} = ${(m.eta1 / 100).toFixed(4)} (${m.eta1.toFixed(2)}%)`;
+        document.getElementById('verifM2Eq').textContent =
+          `η₂ = 1 − ${m.points[2].T.toFixed(2)} / ${m.points[0].T.toFixed(2)} = ${(m.eta2 / 100).toFixed(4)} (${m.eta2.toFixed(2)}%)`;
+        const diff = Math.abs(m.eta1 - m.eta2);
+        document.getElementById('verifBadge').textContent = `✓ Verified: Δ = ${diff.toFixed(3)}%`;
+      }
+
+      function updateStageUI(stage) {
+        if (stage === state.lastStage) return;
+        state.lastStage = stage;
+        const info = I18N[state.lang].stages[stage];
+        const col = STAGE_COLORS[stage];
+
+        document.getElementById('stageBadge').textContent = `${stage + 1} → ${(stage + 1) % 4 + 1}`;
+        document.getElementById('stageBadge').style.color = col;
+        document.getElementById('explainBox').style.borderLeftColor = col;
+        document.getElementById('explainTitle').textContent = info.title;
+        document.getElementById('explainTitle').style.color = col;
+        document.getElementById('explainText').textContent = info.text;
+        document.getElementById('explainFormula').textContent = info.formula;
+
+        document.querySelectorAll('.stage-btn').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.stage) === stage);
+        });
+      }
+
+      function rebuild() {
+        state.model = computeCarnotModel(state.i, state.k1, state.k2);
+        updateTablesAndKPIs();
+        drawEtaChart();
+      }
+
+      // ==================== PYTHON CODE BLOCK ====================
+      const RAW_PYTHON = `import numpy as np
+import matplotlib.pyplot as plt
+
+# --- Initial Data (Variant 12: Polyatomic Ideal Gas) ---
+i = 6                   # Degrees of freedom
+gamma = (i + 2) / i     # Adiabatic index (4/3 = 1.3333)
+nu = 0.8                # Amount of substance [mol]
+R = 8.314               # Universal gas constant [J/(mol*K)]
+
+P1 = 175e3              # Initial pressure [Pa]
+V1 = 0.018              # Initial volume [m^3]
+k1 = 2.6                # Isothermal expansion ratio (V2/V1)
+k2 = 1.7                # Adiabatic expansion ratio (V3/V2)
+
+# --- Stage 1: Nodal Points (Points 1-4) ---
+T1 = (P1 * V1) / (nu * R)
+T2, V2, P2 = T1, k1 * V1, P1 / k1
+V3 = k2 * V2
+P3 = P2 * (V2 / V3) ** gamma
+T3 = (P3 * V3) / (nu * R)
+T4 = T3
+V4 = V1 * (T1 / T4) ** (1 / (gamma - 1))  # Cycle closure condition
+P4 = (nu * R * T4) / V4
+
+S1 = 0.0
+S2 = S1 + nu * R * np.log(V2 / V1)
+S3, S4 = S2, S1
+
+# --- Stage 2: Trajectories (100 points per process) ---
+N = 100
+V_12 = np.linspace(V1, V2, N); P_12 = (nu * R * T1) / V_12; T_12 = np.full(N, T1)
+S_12 = S1 + nu * R * np.log(V_12 / V1)
+
+V_23 = np.linspace(V2, V3, N); P_23 = P2 * (V2 / V_23) ** gamma; T_23 = (P_23 * V_23) / (nu * R)
+S_23 = S2 + (i/2)*nu*R*np.log(T_23/T2) + nu*R*np.log(V_23/V2)
+
+V_34 = np.linspace(V3, V4, N); P_34 = (nu * R * T3) / V_34; T_34 = np.full(N, T3)
+S_34 = S3 + nu * R * np.log(V_34 / V3)
+
+V_41 = np.linspace(V4, V1, N); P_41 = P4 * (V4 / V_41) ** gamma; T_41 = (P_41 * V_41) / (nu * R)
+S_41 = S4 + (i/2)*nu*R*np.log(T_41/T4) + nu*R*np.log(V_41/V4)
+
+# --- Stage 3: Energy Balance & Efficiency ---
+A_12 = Q_12 = nu * R * T1 * np.log(V2 / V1)
+dU_23 = (i / 2) * nu * R * (T3 - T2); A_23 = -dU_23
+A_34 = Q_34 = nu * R * T3 * np.log(V4 / V3)
+dU_41 = (i / 2) * nu * R * (T1 - T4); A_41 = -dU_41
+
+A_cycle = A_12 + A_23 + A_34 + A_41
+eta_1 = A_cycle / Q_12
+eta_2 = 1 - (T3 / T1)
+print(f"A_cycle = {A_cycle:.2f} J | eta_1 = {eta_1*100:.2f}% | eta_2 = {eta_2*100:.2f}%")
+
+# --- Stage 4: Effect of k2 on Efficiency ---
+k2_vals = np.arange(1.5, 4.1, 0.5)
+eta_vals = (1 - k2_vals ** (1 - gamma)) * 100
+plt.plot(k2_vals, eta_vals, 'o-b', lw=2)
+plt.xlabel('k2 = V3/V2'); plt.ylabel('Efficiency η, %'); plt.grid(True); plt.show()`;
+
+      document.getElementById('pythonCodeBlock').textContent = RAW_PYTHON;
+
+      // ==================== EVENT LISTENERS ====================
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'tab-research') {
+            requestAnimationFrame(drawEtaChart);
+          }
+        });
+      });
+
+      // Language Toggle
+      document.getElementById('btnLangEn').addEventListener('click', () => {
+        state.lang = 'en';
+        applyLanguage();
+      });
+      document.getElementById('btnLangBn').addEventListener('click', () => {
+        state.lang = 'bn';
+        applyLanguage();
+      });
+
+      // Play/Pause & Speed
+      document.getElementById('playPauseBtn').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        document.getElementById('playPauseIcon').textContent = state.isPlaying ? '⏸' : '▶';
+        document.getElementById('playPauseText').textContent = state.isPlaying ? I18N[state.lang].pause : I18N[state.lang].play;
+      });
+
+      document.getElementById('speedSlider').addEventListener('input', (e) => {
+        state.speed = parseFloat(e.target.value);
+        document.getElementById('speedVal').textContent = `${state.speed.toFixed(1)}x`;
+      });
+
+      document.querySelectorAll('.stage-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.phase = Number(btn.dataset.stage) + 0.01;
+        });
+      });
+
+      // Sandbox Controls
+      document.querySelectorAll('.gas-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.i = Number(btn.dataset.gas);
+          document.querySelectorAll('.gas-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.gas) === state.i));
+          rebuild();
+        });
+      });
+
+      document.getElementById('k1Slider').addEventListener('input', (e) => {
+        state.k1 = parseFloat(e.target.value);
+        document.getElementById('k1Val').textContent = state.k1.toFixed(1);
+        rebuild();
+      });
+
+      document.getElementById('k2Slider').addEventListener('input', (e) => {
+        state.k2 = parseFloat(e.target.value);
+        document.getElementById('k2Val').textContent = state.k2.toFixed(1);
+        rebuild();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        state.i = 6; state.k1 = 2.6; state.k2 = 1.7;
+        document.getElementById('k1Slider').value = '2.6';
+        document.getElementById('k2Slider').value = '1.7';
+        document.getElementById('k1Val').textContent = '2.6';
+        document.getElementById('k2Val').textContent = '1.7';
+        document.querySelectorAll('.gas-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.gas) === 6));
+        rebuild();
+      });
+
+      document.getElementById('compareGasesCheck').addEventListener('change', (e) => {
+        state.compareGases = e.target.checked;
+        drawEtaChart();
+      });
+
+      // Copy Code (iframe-safe)
+      document.getElementById('copyCodeBtn').addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = RAW_PYTHON;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+
+        const toast = document.getElementById('toast');
+        toast.textContent = I18N[state.lang].copiedMsg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      });
+
+      // ==================== ANIMATION LOOP ====================
+      function animate(ts) {
+        if (!state.lastTime) state.lastTime = ts;
+        const dt = Math.min(0.05, (ts - state.lastTime) / 1000);
+        state.lastTime = ts;
+
+        if (state.isPlaying) {
+          state.phase = (state.phase + dt * 0.35 * state.speed) % 4;
+        }
+
+        const curr = getCurrentState(state.model, state.phase);
+        document.getElementById('liveP').textContent = (curr.P / 1000).toFixed(2);
+        document.getElementById('liveV').textContent = curr.V.toFixed(5);
+        document.getElementById('liveT').textContent = curr.T.toFixed(2);
+        document.getElementById('liveS').textContent = curr.S.toFixed(2);
+
+        updateStageUI(curr.stage);
+        drawEngine(curr, dt);
+        drawPV(curr);
+        drawTS(curr);
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', () => {
+        drawEtaChart();
+      });
+
+      window.onload = function () {
+        rebuild();
+        applyLanguage();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
